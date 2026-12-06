@@ -2,17 +2,26 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+const scriptsDirectory = fileURLToPath(new URL('../scripts', import.meta.url));
+// Ignore the developer's global git config (for example a global excludes file) so results are reproducible.
+const isolatedGitEnvironment = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
+
 const lintInRepository = (repository) =>
-  spawnSync('python3', ['-c', 'import sys; sys.path.insert(0, "scripts"); import pathlib, check_repository as c; c.lint(pathlib.Path(sys.argv[1]))', repository], { encoding: 'utf8' });
+  spawnSync(
+    'python3',
+    ['-c', 'import sys; sys.path.insert(0, sys.argv[2]); import pathlib, check_repository as c; c.lint(pathlib.Path(sys.argv[1]))', repository, scriptsDirectory],
+    { encoding: 'utf8', env: isolatedGitEnvironment },
+  );
 
 describe('repository text lint', () => {
   let repository;
 
   beforeEach(() => {
     repository = mkdtempSync(path.join(tmpdir(), 'lint-'));
-    execFileSync('git', ['init', '-q'], { cwd: repository });
+    execFileSync('git', ['init', '-q'], { cwd: repository, env: isolatedGitEnvironment });
     mkdirSync(path.join(repository, 'public'));
   });
 
