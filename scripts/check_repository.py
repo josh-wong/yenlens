@@ -10,18 +10,22 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def lint():
+def lint(root=ROOT):
     errors = []
-    paths = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=ROOT).decode().split('\0')
+    paths = subprocess.check_output(['git', 'ls-files', '--cached', '--others', '--exclude-standard', '-z'], cwd=root).decode().split('\0')
     paths += ['scripts/check_repository.py']
     for name in sorted(set(filter(None, paths))):
-        path = ROOT / name
+        path = root / name
         if not path.is_file():
             continue
-        try:
-            text = path.read_text()
-        except UnicodeDecodeError:
+        raw = path.read_bytes()
+        if b'\0' in raw:
             continue  # binary asset such as an image or font
+        try:
+            text = raw.decode('utf-8')
+        except UnicodeDecodeError:
+            errors.append(f'{name}: not valid UTF-8')
+            continue
         if text and not text.endswith('\n'):
             errors.append(f'{name}: missing final newline')
         if path.suffix == '.md' or name in {'.gitignore', '.claudeignore', '.copilotignore'}:
