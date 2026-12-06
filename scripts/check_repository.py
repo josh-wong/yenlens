@@ -16,9 +16,12 @@ def lint():
     paths += ['scripts/check_repository.py']
     for name in sorted(set(filter(None, paths))):
         path = ROOT / name
-        if not path.is_file() or path.suffix == '.png':
+        if not path.is_file():
             continue
-        text = path.read_text()
+        try:
+            text = path.read_text()
+        except UnicodeDecodeError:
+            continue  # binary asset such as an image or font
         if text and not text.endswith('\n'):
             errors.append(f'{name}: missing final newline')
         if path.suffix == '.md' or name in {'.gitignore', '.claudeignore', '.copilotignore'}:
