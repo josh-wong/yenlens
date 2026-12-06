@@ -16,7 +16,7 @@ def lint():
     paths += ['scripts/check_repository.py']
     for name in sorted(set(filter(None, paths))):
         path = ROOT / name
-        if not path.is_file():
+        if not path.is_file() or path.suffix == '.png':
             continue
         text = path.read_text()
         if text and not text.endswith('\n'):
